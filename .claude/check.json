@@ -1,0 +1,10 @@
+{
+  "command": [
+    "powershell",
+    "-NoProfile",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-Command",
+    "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; Import-Module -Name Pester -RequiredVersion 5.9.0 -Force; $result = Invoke-Pester -Path .\\tests -Output Normal -PassThru; Import-Module -Name PSScriptAnalyzer -RequiredVersion 1.25.0; $findings = @(Invoke-ScriptAnalyzer -Path . -Recurse -Settings .\\PSScriptAnalyzerSettings.psd1); $findings | Format-Table -Property RuleName, ScriptName, Line, Message -AutoSize | Out-String -Width 200; if ($result.FailedCount -gt 0 -or $findings.Count -gt 0) { exit 1 }"
+  ]
+}
