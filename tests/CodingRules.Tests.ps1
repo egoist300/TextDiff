@@ -161,4 +161,85 @@ Describe "カスタムルール" {
             '{ throw ''x'' } | Should -Throw -ExceptionType ([System.ArgumentException])'
         ) | Should -BeExactly @(1, 3, 5, 6)
     }
+
+    It "NativeExitCodeCheck: 直後に `$LASTEXITCODE を確かめないネイティブコマンドを見つける" {
+        Get-FindingLine -Rule NativeExitCodeCheck -Line @(
+            'git.exe status'
+            'Get-Item -Path x'
+            '$output = git.exe diff --exit-code'
+            'if ($LASTEXITCODE -gt 1) { throw ''x'' }'
+            'robocopy.exe source destination'
+            '$global:LASTEXITCODE = 0'
+            'function Test-Last { git.exe fetch }'
+            '$changed = @(git.exe diff --name-only)'
+            'if ($LASTEXITCODE -ne 0) { throw ''x'' }'
+        ) | Should -BeExactly @(1, 7)
+    }
+
+    It "NativeExitCodeCheck: その場で呼ぶスクリプトブロックの最後なら、外側の次の文で確かめてもよい" {
+        Get-FindingLine -Rule NativeExitCodeCheck -Line @(
+            '$output = & {'
+            '    $ErrorActionPreference = ''Continue'''
+            '    git.exe status 2>&1'
+            '}'
+            '$exitCode = $LASTEXITCODE'
+            '$filter = { git.exe status }'
+            '$exitCode = $LASTEXITCODE'
+        ) | Should -BeExactly @(6)
+    }
+
+    It "NativeExitCodeCheck: 見つからないコマンド（別のファイルで定義された関数など）はネイティブコマンドとみなさない" {
+        Get-FindingLine -Rule NativeExitCodeCheck -Line @(
+            'Use-HelperDefinedElsewhere -Name x'
+        ) | Should -BeNullOrEmpty
+    }
+
+    It "CountOnScalar: @() で囲まないコマンドの結果の .Count を見つける" {
+        Get-FindingLine -Rule CountOnScalar -Line @(
+            '$items = Get-ChildItem -Path x'
+            '$items.Count'
+            '$wrapped = @(Get-ChildItem -Path x)'
+            '$wrapped.Count'
+            '(Get-ChildItem -Path x).Count'
+            '@(Get-ChildItem -Path x).Count'
+            '$filtered = $wrapped | Where-Object -FilterScript { $_ }'
+            '$filtered.Count'
+            '$list = [System.Collections.Generic.List[string]]::new()'
+            '$list.Count'
+            'function Test-Other { $items.Count }'
+            '$table = New-Object -TypeName hashtable'
+            '$table.Count'
+            '$custom = Get-CustomList'
+            '$custom.Count'
+        ) | Should -BeExactly @(2, 5, 8)
+    }
+
+    It "VariableNameCase: 同じ関数の中で大小文字だけが違う変数を見つける" {
+        Get-FindingLine -Rule VariableNameCase -Line @(
+            '$result = 1'
+            '$Result + 1'
+            'function Test-Scope { $Result = 2 }'
+            '$Null -eq $null'
+            '$env:Path + $env:PATH'
+            '$convert = { param([string]$Name) $Name }'
+            '$name = 1'
+        ) | Should -BeExactly @(2)
+    }
+
+    It "SuppressionJustification: 理由の無い抑止を見つける" {
+        Get-FindingLine -Rule SuppressionJustification -Line @(
+            'function Test-Missing {'
+            '    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(''PSUseSingularNouns'', '''')]'
+            '    param()'
+            '}'
+            'function Test-Blank {'
+            '    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(''PSUseSingularNouns'', '''', Justification = '' '')]'
+            '    param()'
+            '}'
+            'function Test-Given {'
+            '    [System.Diagnostics.CodeAnalysis.SuppressMessage(''PSUseSingularNouns'', '''', Justification = ''複数を返す'')]'
+            '    param()'
+            '}'
+        ) | Should -BeExactly @(2, 6)
+    }
 }
