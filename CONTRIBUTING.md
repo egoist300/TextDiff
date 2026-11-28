@@ -76,6 +76,10 @@ Invoke-ScriptAnalyzer -Path . -Recurse -Settings .\PSScriptAnalyzerSettings.psd1
 - 単独で実行するスクリプトには、`#Requires -Version 5.1` と、すべての引数を記述したヘルプを付ける
 - 比較演算子は、大文字と小文字を区別する場合は `-ceq` のように `c` を、区別しない場合は `-ieq` のように `i` を付けて明示する。数値、`$null`、真偽値の定数と比較する `-eq` と `-ne` は対象外
 - `Should` では大文字と小文字を区別して比較する。`-Be`、`-Match`、`-BeLike` の代わりに `-BeExactly`、`-MatchExactly`、`-BeLikeExactly` を、`-Contain` と `-BeIn` の代わりに `-ccontains` の結果を `-BeTrue` で確認する。`-Throw` はメッセージではなく `-ExceptionType` か `-ErrorId` で確認する
+- ネイティブコマンドを実行したら、同じ文か次の文で `$LASTEXITCODE` を確認する。想定どおりの 0 以外の終了コードを処理したら、`$global:LASTEXITCODE = 0` に戻す。残った終了コードは、`exit $LASTEXITCODE` で終わる呼び出し元（CI の `shell: powershell`）が失敗として扱うため
+- コマンドレットの結果に `.Count` を使う場合は、`@()` で囲んで受け取る。結果が 1 つならその値、0 なら `$null` になり、`Set-StrictMode` の下では `.Count` が例外になるため
+- 同じ範囲（関数か `param()` を持つスクリプトブロック、その外ならファイル）で、大文字と小文字だけが異なる変数名を使用しない。変数名は大文字と小文字を区別しないため、同じ変数になる
+- `SuppressMessageAttribute` には、`Justification` で抑止の理由を記述する
 
 ## バージョンの付け方
 
