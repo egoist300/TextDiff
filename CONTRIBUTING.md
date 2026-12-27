@@ -4,27 +4,30 @@ TextDiff の開発と公開に必要な情報です。使い方は [README.md](R
 
 ## 開発環境
 
-Windows PowerShell 5.1 だけを対象とします。開発機と CI では、次のバージョンのモジュールを使います。
+Windows PowerShell 5.1 だけを対象とします。次のツールとモジュールを使います。Pester と PSScriptAnalyzer のバージョンは、CI も同じです。
 
-| モジュール | バージョン | 用途 |
+| 名前 | バージョン | 用途 |
 | :--- | :--- | :--- |
 | Pester | 5.9.0 | テスト |
 | PSScriptAnalyzer | 1.25.0 | 静的解析と、カスタムルールのテスト |
+| [uv](https://docs.astral.sh/uv/) | 指定なし | lefthook の実行 |
+| lefthook | `uv.lock` で固定 | Git の hook の実行。uv が取得するため、インストールは不要 |
 | Microsoft.PowerShell.PSResourceGet | 1.2.0 | パッケージの作成と公開（CI だけで使う） |
 
 ```powershell
 Install-Module -Name Pester -RequiredVersion 5.9.0 -Scope CurrentUser -Force -SkipPublisherCheck
 Install-Module -Name PSScriptAnalyzer -RequiredVersion 1.25.0 -Scope CurrentUser -Force
+winget install --id=astral-sh.uv -e
 ```
 
-- バージョンを範囲で指定すると、マシンによって別のバージョンが入るため、1 つに固定します。バージョンを変更するときは、`.github/workflows/` の各ワークフローと `tools/Invoke-Lint.ps1` も合わせて変更します
-- Pester に `-SkipPublisherCheck` が必要なのは、Windows に同梱されている 3.4.0 と署名者が異なるためです。3.4.0 は使いませんが、削除もしません
-
-コミットの前に、ステージしたファイルの静的解析と `git diff --cached --check` を Git の hook で実行します。hook は lefthook で実行し、lefthook のバージョンは `uv.lock` で固定しています。[uv](https://docs.astral.sh/uv/) をインストールし、リポジトリの直下で hook を導入します。
+uv をインストールしたら、新しいターミナルを開き、リポジトリの直下で hook を導入します。コミットの前に、ステージしたファイルの静的解析と `git diff --cached --check` を実行します。
 
 ```powershell
 uv run --frozen lefthook install
 ```
+
+- モジュールのバージョンを範囲で指定すると、マシンによって別のバージョンが入るため、1 つに固定します。変更するときは、`.github/workflows/` の各ワークフローと `tools/Invoke-Lint.ps1` も合わせて変更します
+- Pester に `-SkipPublisherCheck` が必要なのは、Windows に同梱されている 3.4.0 と署名者が異なるためです。3.4.0 は使いませんが、削除もしません
 
 ## テストと静的解析
 
