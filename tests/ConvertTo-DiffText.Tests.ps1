@@ -15,6 +15,8 @@ BeforeAll {
                 ConvertTo-DiffText の 1 行の断片を連結した本文を返す。
             .PARAMETER Line
                 ConvertTo-DiffText が返した 1 行。
+            .OUTPUTS
+                [string] 1 行の本文。
             #>
             param($Line)
             return (($Line.Segments | ForEach-Object -Process { $_.Text }) -join '')
@@ -25,6 +27,8 @@ BeforeAll {
                 ConvertTo-DiffText の 1 行を、変更箇所の断片を [] で囲んだ文字列に変換して返す。
             .PARAMETER Line
                 ConvertTo-DiffText が返した 1 行。
+            .OUTPUTS
+                [string] 変更箇所を [] で囲んだ 1 行。
             #>
             param($Line)
             return (($Line.Segments | ForEach-Object -Process {
@@ -39,6 +43,8 @@ BeforeAll {
                 行数。
             .PARAMETER ChangeAt
                 桁数を変更する行の添字（0 始まり）の配列。
+            .OUTPUTS
+                [PSCustomObject[]] Get-DiffAlignment の戻り値。
             #>
             param([int]$Count = 30, [int[]]$ChangeAt = @())
             $before = New-Object -TypeName 'string[]' -ArgumentList $Count

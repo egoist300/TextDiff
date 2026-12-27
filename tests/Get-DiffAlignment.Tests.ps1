@@ -14,9 +14,11 @@ BeforeAll {
         function script:Get-Shape {
             <#
             .SYNOPSIS
-                対応付けの結果を「種類:左の行番号>右の行番号」の文字列の配列に変換する。
+                対応付けの結果を「種類:左の行番号>右の行番号」を並べた文字列に変換する。
             .PARAMETER Rows
                 Get-DiffAlignment が返した行の対応付け。
+            .OUTPUTS
+                [string] 行ごとの文字列を空白で連結したもの。
             #>
             param([array]$Rows)
             return ($Rows | ForEach-Object -Process {

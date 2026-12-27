@@ -1,3 +1,0 @@
-# TextDiff
-
-@CONTRIBUTING.md

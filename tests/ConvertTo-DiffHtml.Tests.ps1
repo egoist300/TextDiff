@@ -22,6 +22,8 @@ BeforeAll {
                 変更前の行の配列。
             .PARAMETER After
                 変更後の行の配列。
+            .OUTPUTS
+                [hashtable] @{ Label; Rows }
             #>
             param([string]$Label = 'アプリ設定', [string[]]$Before, [string[]]$After)
             return @{ Label = $Label; Rows = @(Get-DiffAlignment -BeforeLines $Before -AfterLines $After) }
@@ -35,6 +37,8 @@ BeforeAll {
                 ConvertTo-DiffHtml が返した HTML。
             .PARAMETER Side
                 対象のペイン（'left' か 'right'）。
+            .OUTPUTS
+                [int] 行の数。ペインが無ければ -1。
             #>
             param([string]$Html, [string]$Side)
             $paneStart = $Html.IndexOf("<div class=""pane $Side"">", [System.StringComparison]::Ordinal)

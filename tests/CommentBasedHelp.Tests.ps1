@@ -35,6 +35,8 @@ BeforeAll {
             ファイルを構文解析し、構文木を返す。
         .PARAMETER Path
             解析する .ps1 のパス。
+        .OUTPUTS
+            [System.Management.Automation.Language.ScriptBlockAst] ファイル全体の構文木。
         #>
         param([string]$Path)
         $tokens = $null
@@ -55,6 +57,8 @@ BeforeAll {
             食い違いの説明の先頭に付ける、関数を示す文字列。
         .PARAMETER RequireComplete
             実在する引数がすべて記載されていることまで要求する。
+        .OUTPUTS
+            [string[]] 食い違いの説明。食い違いが無ければ空。
         #>
         param($HelpContent, $ParamBlock, [string]$Label, [switch]$RequireComplete)
 
@@ -90,6 +94,21 @@ Describe "コメントベースヘルプと実装の対応" {
                 $help = $function.GetHelpContent()
                 if ($null -eq $help -or [string]::IsNullOrWhiteSpace($help.Synopsis)) { "$label : ヘルプ（.SYNOPSIS）が無い" }
                 Get-HelpMismatch -HelpContent $help -ParamBlock $function.Body.ParamBlock -Label $label -RequireComplete
+            }
+        }
+
+        (@($violations) -join "`n") | Should -BeNullOrEmpty
+    }
+
+    It "値を return する関数には、.OUTPUTS がある" {
+        # return を使わずに値を出力する関数は、意図した出力かを構文から判定できないため、対象にしない。
+        $violations = foreach ($file in Get-RepositoryScriptFile) {
+            foreach ($function in (Get-FileAst -Path $file.FullName).FindAll($script:functionAstFilter, $true)) {
+                # 関数の中のスクリプトブロックと関数の return は、この関数の戻り値ではないため除く。
+                $returns = @($function.Body.FindAll({ $args[0] -is [System.Management.Automation.Language.ReturnStatementAst] -and $null -ne $args[0].Pipeline }, $false))
+                if ($returns.Count -eq 0) { continue }
+                $help = $function.GetHelpContent()
+                if ($null -eq $help -or [string]::IsNullOrWhiteSpace(($help.Outputs -join ''))) { "$($file.Name)/$($function.Name) : .OUTPUTS が無い" }
             }
         }
 

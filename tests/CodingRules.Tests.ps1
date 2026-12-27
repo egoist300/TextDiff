@@ -22,6 +22,8 @@ BeforeAll {
             ルール名（Measure- を除いた部分）。
         .PARAMETER Line
             検査するスクリプトの行。
+        .OUTPUTS
+            [int[]] 指摘された行番号。指摘が無ければ空。
         #>
         param(
             [Parameter(Mandatory)] [string]$Rule,
