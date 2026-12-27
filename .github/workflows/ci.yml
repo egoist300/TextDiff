@@ -69,7 +69,7 @@ jobs:
               Install-Module -Name PSScriptAnalyzer -Scope CurrentUser -Force -RequiredVersion $want
           }
 
-      # 設定ファイルで Severity を指定していないため、構文エラー（ParseError）のあるファイルもここで失敗する。
+      # 設定ファイルの Severity に ParseError を含めているため、構文エラーのあるファイルもここで失敗する。
       - name: PSScriptAnalyzer
         shell: powershell
         run: |
