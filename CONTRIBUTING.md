@@ -4,15 +4,16 @@ TextDiff の開発と公開に必要な情報です。使い方は [README.md](R
 
 ## 開発環境
 
-Windows PowerShell 5.1 だけを対象とします。次のツールとモジュールを使います。Pester と PSScriptAnalyzer のバージョンは、CI も同じです。
-
 | 名前 | バージョン | 用途 |
 | :--- | :--- | :--- |
-| Pester | 5.9.0 | テスト |
-| PSScriptAnalyzer | 1.25.0 | 静的解析と、カスタムルールのテスト |
+| Windows PowerShell | 5.1 | 実行環境 |
+| Pester | 5.9.0 | 単体テスト |
+| PSScriptAnalyzer | 1.25.0 | lint |
 | [uv](https://docs.astral.sh/uv/) | 指定なし | lefthook の実行 |
 | lefthook | `uv.lock` で固定 | Git の hook の実行。uv が取得するため、インストールは不要 |
 | Microsoft.PowerShell.PSResourceGet | 1.2.0 | パッケージの作成と公開（CI だけで使う） |
+
+1. 以下のコマンドを実行し、開発環境に必要なツールをインストールします。
 
 ```powershell
 Install-Module -Name Pester -RequiredVersion 5.9.0 -Scope CurrentUser -Force -SkipPublisherCheck
@@ -20,18 +21,21 @@ Install-Module -Name PSScriptAnalyzer -RequiredVersion 1.25.0 -Scope CurrentUser
 winget install --id=astral-sh.uv -e
 ```
 
-uv をインストールしたら、新しいターミナルを開き、リポジトリの直下で hook を導入します。コミットの前に、ステージしたファイルの静的解析と `git diff --cached --check` を実行します。
+2. リポジトリの直下で以下のコマンドを実行し、hook を導入します。
 
 ```powershell
 uv run --frozen lefthook install
 ```
 
-- モジュールのバージョンを範囲で指定すると、マシンによって別のバージョンが入るため、1 つに固定します。変更するときは、`.github/workflows/` の各ワークフローと `tools/Invoke-Lint.ps1` も合わせて変更します
-- Pester に `-SkipPublisherCheck` が必要なのは、Windows に同梱されている 3.4.0 と署名者が異なるためです。3.4.0 は使いませんが、削除もしません
+導入すると、`git commit` のたびに次の検査が自動で動き、違反があるとコミットを中止します。
 
-## テストと静的解析
+- ステージした PowerShell のファイルの lint
+- 行末の余分な空白と、消し忘れたコンフリクトの印の検査（`git diff --cached --check`）
 
-新しい `powershell.exe -NoProfile` を起動し、リポジトリの直下で実行します。プロファイルや、実行中のセッションの状態の影響を受けないようにするためです。
+## テストとlint
+
+新しい `powershell.exe -NoProfile` を起動し、リポジトリの直下で以下のコマンドを実行します。
+<br>プロファイルや、実行中のセッションの状態の影響を受けないようにするためです。
 
 ```powershell
 Import-Module -Name Pester -RequiredVersion 5.9.0
@@ -39,13 +43,12 @@ Invoke-Pester -Path .\tests
 .\tools\Invoke-Lint.ps1
 ```
 
-- テストは、最後の行が `Failed: 0` なら合格です
-- `Invoke-Lint.ps1` は、Git が無視しないすべての `.ps1` / `.psm1` / `.psd1` を検査します。合格すると何も表示せず、終了コード 0 で終わります
-- 静的解析の設定ファイルは、カスタムルールを相対パスで指定しています。リポジトリの直下以外で実行すると、カスタムルールを読み込めません
+  - `Invoke-Pester` は、`tests/` のすべてのテストを実行します。最後の行に `Failed: 0` と表示されれば合格です。
+  - `Invoke-Lint.ps1` は、Git が無視しないすべての `.ps1` / `.psm1` / `.psd1` を検査します。何も表示されなければ合格です。
 
 ## CI
 
-Pull Request で、[`.github/workflows/ci.yml`](.github/workflows/ci.yml) が次のジョブを実行します。
+PR で、[`.github/workflows/ci.yml`](.github/workflows/ci.yml) が次のジョブを実行します。
 
 | ジョブ | 内容 |
 | :--- | :--- |
@@ -53,31 +56,63 @@ Pull Request で、[`.github/workflows/ci.yml`](.github/workflows/ci.yml) が次
 | `lint` | PSScriptAnalyzer |
 | `package` | パッケージを作成できることの確認 |
 
-- 開発機と同じ Windows PowerShell 5.1 で動かすため、`shell: powershell` を指定します。`pwsh` は PowerShell 7 です
-- `run:` の中に日本語を書きません。BOM のない一時ファイルに書き出され、文字化けします
-
 ## コーディング規約
 
-括弧内は、その規約を検査するテストです。
+### コメント
 
-### ファイルの構成と文字コード
+- コメントは日本語で書きます。変更の経緯はコメントではなく、コミットメッセージに書きます。
+- その実装を選んだ理由は、ヘルプではなく、該当するコードの直前のコメントに書きます。
 
-- 1 ファイルに 1 関数を定義し、ファイル名を関数名と一致させます。公開する関数は `TextDiff/Public/` に置き、`TextDiff.psd1` の `FunctionsToExport` と一致させます。それ以外の関数は `TextDiff/Private/` に置きます（`tests/TextDiff.Module.Tests.ps1`）
-- 関数ごとに `tests/<関数名>.Tests.ps1` を作ります（`tests/TextDiff.Module.Tests.ps1`）
-- `.ps1` `.psd1` `.psm1` は BOM 付きの UTF-8、`.md` `.yml` `.json` は BOM なしの UTF-8 で保存します。改行コードはすべて LF にします（`tests/FileEncoding.Tests.ps1`）
+### テストのルール
 
-### ヘルプとコメント
+`tests/` のテストで、次の規約を検査します。<br>
+lint では検査できない規約（ファイルどうしの対応や文字コードなど）を追加するときは、テストを追加し、この表に追記します。
 
-- すべての関数（テストの補助関数と、関数の中で定義した関数を含む）は、すべての引数にヘルプを書きます。公開する関数には `.EXAMPLE` を 1 つ以上書きます（`tests/CommentBasedHelp.Tests.ps1`）
-- ヘルプには、関数の動作、各引数の意味、戻り値を書きます。その実装を選んだ理由は、ヘルプではなく、該当するコードの直前のコメントに書きます
-- コメントは日本語で書きます。変更の経緯はコメントではなく、コミットメッセージに書きます
+#### `tests/TextDiff.Module.Tests.ps1`
 
-### 静的解析のルール
+| 規約 | 理由 |
+| :--- | :--- |
+| `TextDiff/Public/` と `TextDiff/Private/` は、1 ファイルに 1 関数だけを定義し、ファイル名を関数名と一致させる。関数の中でも関数を定義しない | 関数名だけでファイルを見つけられるようにする |
+| 公開する関数は `TextDiff/Public/` に置き、`TextDiff.psd1` の `FunctionsToExport` と一致させる | 一致しないと、`Public/` にあるのに呼べない関数や、`Private/` にあるのに公開される関数ができる |
+| `TextDiff.psd1` で公開するものは、ワイルドカードを使わずに列挙する。コマンドレット、変数、エイリアスは公開しない | `*` にすると、`Private/` に関数を追加しただけで公開範囲が広がる |
+| `TextDiff.psd1` に `LicenseUri` と `ProjectUri` を書く | PowerShell Gallery が表示する |
+| `CHANGELOG.md` に、`ModuleVersion` と同じバージョンの見出しを書く | 公開したバージョンは上書きできないため、変更内容を公開前に書いておく |
+| 関数ごとに `tests/<関数名>.Tests.ps1` を作る | テストのない関数を残さない |
+| 関数を削除したら、そのテストファイルも削除する | 何を確認しているのか分からないテストが残る |
+| モジュールの中では、StrictMode を有効にし、`$ErrorActionPreference` を `Stop` にする | 未定義の変数の参照や、コマンドの失敗を見逃さない |
+| 呼び出し元の `$ErrorActionPreference` を変更しない | 利用者のスクリプトのエラー処理が変わる |
+| モジュールは、`*.Tests.ps1` を読み込まない | 利用者の環境でテストのコードが実行される |
+| モジュールは、角括弧を含むフォルダに置いても読み込めるようにする | `-Path` は角括弧をワイルドカードとして解釈し、ファイルを見つけられない。`-LiteralPath` を使う |
 
-既定のルールに加えて、`tools/PSScriptAnalyzerRules/CodingRules.psm1` のカスタムルールで、次の規約を検査します。テストを含む、すべてのスクリプトが対象です。各ルールが違反を検出することは、`tests/CodingRules.Tests.ps1` が確認します。
+#### `tests/FileEncoding.Tests.ps1`
 
-- ルールを設定ファイルで無効にしません。新しく書いたコードの違反も見逃すためです。違反が必要な関数やスクリプトに `SuppressMessageAttribute` を付け、`Justification` に理由を書きます
-- 機械で検査できる規約を追加するときは、カスタムルールとそのテストも追加し、この表に書きます
+| 規約 | 理由 |
+| :--- | :--- |
+| `.ps1` / `.psd1` / `.psm1` は、BOM 付きの UTF-8 で保存する。BOM は 1 つだけにする | BOM が無いと、日本語の Windows PowerShell 5.1 は ANSI として読み、文字化けする。2 つあると、2 つ目が普通の文字として読まれ、構文エラーになる |
+| `.md` / `.yml` / `.yaml` / `.html` / `.json` は、BOM なしの UTF-8 で保存する | `.yml` と `.json` は、BOM があると解析に失敗する |
+| 改行コードは LF にする | Git は改行コードを変換しない設定（`.gitattributes`）のため、CRLF が混ざるとそのまま記録される |
+| ファイルの末尾は改行で終える | 末尾に追記したときに、変更していない行も差分に出る |
+| 行末に空白を残さない（`.md` を除く） | 見えない差分の原因になる。`.md` は、行末の 2 つの空白が改行を表すため除く |
+
+#### `tests/CommentBasedHelp.Tests.ps1`
+
+| 規約 | 理由 |
+| :--- | :--- |
+| すべての関数（テストの補助関数と、関数の中で定義した関数を含む）に、`.SYNOPSIS` と、すべての引数の `.PARAMETER` を書く。実在しない引数を書かない | 読む人はヘルプを信じるため、書いていない引数は存在しないと受け取られる |
+| 値を `return` する関数には、`.OUTPUTS` に戻り値を書く | 実装を読まなくても、戻り値の型と形が分かるようにする |
+| 公開する関数には、`.EXAMPLE` を 1 つ以上書く | インストールした人が最初に読むのは、`Get-Help` の使用例である |
+
+### lintの既定ルール
+
+- PSScriptAnalyzer の既定のルールのうち、重大度が `Error` と `Warning` のルールで検査します。各ルールの内容は、[PSScriptAnalyzer のルールの一覧](https://learn.microsoft.com/ja-jp/powershell/utility-modules/psscriptanalyzer/rules/readme)を参照してください。
+- 初期設定で無効のルールのうち、有効にしているものとその設定は、`PSScriptAnalyzerSettings.psd1` にあります。
+- `IdentifierTableLiteral` に従って `[hashtable]::new([System.StringComparer]::Ordinal)` を使うと、既定の `PSUseLiteralInitializerForHashtable` の違反になります。作成する関数を 1 つ用意し、そこで抑止します。
+
+### lintのカスタムルール
+
+- 既定のルールに加えて、`tools/PSScriptAnalyzerRules/CodingRules.psm1` のカスタムルールで、次の規約を検査します。
+- 例外的にルール違反を認める場合は、必要な関数やスクリプトに `SuppressMessageAttribute` を付け、`Justification` に理由を書きます。
+- 機械で検査できる規約を追加するときは、カスタムルールとそのテストも追加し、この表に追記します。
 
 | ルール | 規約 | 理由 |
 | :--- | :--- | :--- |
@@ -106,42 +141,23 @@ Pull Request で、[`.github/workflows/ci.yml`](.github/workflows/ci.yml) が次
 
 ### TextDiff の規約
 
-- モジュールは、コンソールの色と、HTML の見出し以外の文言を持ちません。色と文言（`OmittedCount` から作成する「N 行省略」の行など）は呼び出し側で指定します
-- JSON を読む処理はまだありません。追加するときは、`Find-JsonProperty` も追加します
+- `ConvertTo-DiffText` はコンソールに出力せず、色と「N行省略」などの文言も戻り値に含めません。表示方法は呼び出し側が決定します。
 
-## テストの書き方
+## Issue と PR
 
-- Pester 5 の構文で書きます。補助関数は `BeforeAll` の中で定義します。`Context` の直下に定義した関数は、テストの実行時には見えません
-- 非公開の関数は、モジュールを読み込み、`InModuleScope TextDiff { }` の中で呼びます
-- モジュール全体の検査は `tests/TextDiff.Module.Tests.ps1` に置きます
+- 不具合の Issue には、再現する入力、期待する結果、実際の結果、`$PSVersionTable.PSVersion` の値を書きます。
+- 公開する関数の引数や戻り値の形を変える場合は、実装の前に Issue で相談します。利用者のスクリプトが動かなくなるためです。
+- PR は、対応する Issue を `Closes #<番号>` で結び付けます。
+- 不具合を修正する PR には、その不具合を再現するテストを追加します。
+- CI がすべて成功してからマージします。
 
-## Issue と Pull Request
+## バージョン
 
-- 不具合の報告には、再現する入力、期待する結果、実際の結果、`$PSVersionTable.PSVersion` の値を記載する
-- 公開する関数の引数や戻り値の形を変更する場合は、先に Issue で相談する
-- 不具合を修正する Pull Request には、その不具合を再現するテストを追加する
-- Pull Request は main に対して作成し、CI（テスト、静的解析、パッケージの作成の確認）が成功していることを確認する
-
-## バージョンの付け方
-
-公開する範囲（公開する 3 つの関数、その引数、戻り値の形、生成する HTML）について、セマンティック バージョニングに従います。
-
-- メジャー: 呼び出し側の変更が必要な変更（引数の削除や名前の変更、戻り値の形の変更）
-- マイナー: 引数、関数、`ConvertTo-DiffHtml` のセクションの省略可能なキーの追加
-- パッチ: それ以外
+[セマンティック バージョニング](https://semver.org/lang/ja/) に従います。公開 API は、公開する関数の名前、引数、戻り値の形と、生成する HTML です。
 
 ## 公開手順
 
-メンテナーが実行する手順です。
+`v` で始まるタグを push すると、[`publish.yml`](.github/workflows/publish.yml) がテストを実行し、成功すると PowerShell Gallery に公開します。一度公開したバージョンは、上書きも削除もできません。
 
-### 初回の準備
-
-PowerShell Gallery で API キーを作成し、リポジトリの Secrets に `PSGALLERY_API_KEY` として登録します。API キーは、対象のパッケージを TextDiff に限定し、公開（Push）の権限だけを付与します。
-
-### バージョンごとの手順
-
-1. `TextDiff/TextDiff.psd1` の `ModuleVersion` を更新し、`CHANGELOG.md` にそのバージョンの見出しと変更内容を追加する
-2. main にマージした後、`v<バージョン>` のタグ（例: `v1.0.1`）を push する
-
-タグを push すると、`.github/workflows/publish.yml` がテストを実行し、成功した場合に PowerShell Gallery へ公開します。タグと `ModuleVersion` が一致しない場合は公開しません。
-一度公開したバージョンは上書きも削除もできないため、手順 1 の内容を確認してからタグを push します。
+1. PR で、`TextDiff/TextDiff.psd1` の `ModuleVersion` を更新し、`CHANGELOG.md` にそのバージョンの見出しと変更内容を追加します
+2. PR をマージした後、`main` の最新のコミットに `v<ModuleVersion>` のタグ（例: `v1.0.3`）を付けて push します
