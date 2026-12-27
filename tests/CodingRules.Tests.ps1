@@ -114,13 +114,44 @@ Describe "カスタムルール" {
         ) | Should -BeExactly @(1)
     }
 
-    It "StandaloneScriptHeader: #Requires とヘルプの無いスクリプトを見つける" {
-        # param() が 3 行目にあるため、#Requires とヘルプが無いという指摘は 3 行目に報告される。
+    It "ScriptVersionHeader: #Requires -Version 5.1 と空行で始まらないスクリプトを見つける" {
+        # 宣言が無い
+        Get-FindingLine -Rule ScriptVersionHeader -Line @('$name = 1') | Should -BeExactly @(1)
+        # 宣言の次が空行ではない
+        Get-FindingLine -Rule ScriptVersionHeader -Line @('#Requires -Version 5.1', '$name = 1') | Should -HaveCount 1
+        # 宣言が先頭に無い
+        Get-FindingLine -Rule ScriptVersionHeader -Line @('# 説明', '#Requires -Version 5.1', '', '$name = 1') | Should -HaveCount 1
+        # バージョンが違う
+        Get-FindingLine -Rule ScriptVersionHeader -Line @('#Requires -Version 7.0', '', '$name = 1') | Should -HaveCount 1
+        # 中身が無い
+        Get-FindingLine -Rule ScriptVersionHeader -Line @('') | Should -HaveCount 1
+    }
+
+    It "ScriptVersionHeader: 決まりどおりのスクリプトは、入れ子のスクリプトブロックがあっても見逃す" {
+        Get-FindingLine -Rule ScriptVersionHeader -Line @(
+            '#Requires -Version 5.1'
+            ''
+            '$block = { 1 }'
+        ) | Should -BeNullOrEmpty
+    }
+
+    It "ScriptVersionHeader: .psm1 は検査し、データファイルの .psd1 は見逃す" {
+        $findingCounts = foreach ($extension in 'psm1', 'psd1') {
+            $probePath = Join-Path -Path $TestDrive -ChildPath "header-probe.$extension"
+            [System.IO.File]::WriteAllText($probePath, "@{ Name = 1 }`n", [System.Text.UTF8Encoding]::new($true))
+            @(Invoke-ScriptAnalyzer -Path $probePath -CustomRulePath $script:rulePath -IncludeRule 'Measure-ScriptVersionHeader').Count
+        }
+
+        $findingCounts | Should -BeExactly @(1, 0)
+    }
+
+    It "StandaloneScriptHeader: ヘルプの無いスクリプトを見つける" {
+        # ヘルプが無いという指摘は、param() のある 3 行目に報告される。
         Get-FindingLine -Rule StandaloneScriptHeader -Line @(
             '# 説明だけ'
             ''
             'param([string]$Name)'
-        ) | Should -BeExactly @(3, 3)
+        ) | Should -BeExactly @(3)
     }
 
     It "StandaloneScriptHeader: 決まりどおりのスクリプトは見逃す" {

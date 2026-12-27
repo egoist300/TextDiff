@@ -56,7 +56,7 @@ Invoke-Pester -Path .\tests
 
 - 1 ファイルに 1 関数を定義し、ファイル名を関数名と一致させる。公開する関数は `TextDiff/Public/` に配置し、`TextDiff.psd1` の `FunctionsToExport` と一致させる。それ以外の関数は `TextDiff/Private/` に配置する（`tests/TextDiff.Module.Tests.ps1`）
 - 関数ごとに `tests/<関数名>.Tests.ps1` を作成する（`tests/TextDiff.Module.Tests.ps1`）
-- すべての `.ps1` と `.psm1` は、1 行目に `#Requires -Version 5.1` を記述し、2 行目を空行にする。空行が無いと、`Get-Help` がヘルプを認識しない（`tests/TextDiff.Module.Tests.ps1`）
+- すべての `.ps1` と `.psm1` は、1 行目に `#Requires -Version 5.1` を記述し、2 行目を空行にする。空行が無いと、`Get-Help` がヘルプを認識しない（カスタムルールの `ScriptVersionHeader`）
 - `.ps1` `.psd1` `.psm1` は BOM 付きの UTF-8、`.md` `.yml` `.json` `.html` は BOM なしの UTF-8 で保存する。改行コードはすべて LF にする（`tests/FileEncoding.Tests.ps1`）
 
 ### ヘルプとコメント
@@ -79,7 +79,8 @@ Invoke-Pester -Path .\tests
 - コマンドの引数は名前付きで指定する
 - メソッドの引数の中の `-f` は括弧で囲む
 - `Start-Process` を使用しない
-- 単独で実行するスクリプトには、`#Requires -Version 5.1` と、すべての引数を記述したヘルプを付ける
+- `.ps1` と `.psm1` は、1 行目を `#Requires -Version 5.1`、2 行目を空行にする
+- 単独で実行するスクリプトには、すべての引数を記述したヘルプを付ける
 - 比較演算子は、大文字と小文字を区別する場合は `-ceq` のように `c` を、区別しない場合は `-ieq` のように `i` を付けて明示する。数値、`$null`、真偽値の定数と比較する `-eq` と `-ne` は対象外
 - `Should` では大文字と小文字を区別して比較する。`-Be`、`-Match`、`-BeLike` の代わりに `-BeExactly`、`-MatchExactly`、`-BeLikeExactly` を、`-Contain` と `-BeIn` の代わりに `-ccontains` の結果を `-BeTrue` で確認する。`-Throw` はメッセージではなく `-ExceptionType` か `-ErrorId` で確認する
 - ネイティブコマンドを実行したら、同じ文か次の文で `$LASTEXITCODE` を確認する。想定どおりの 0 以外の終了コードを処理したら、`$global:LASTEXITCODE = 0` に戻す。残った終了コードは、`exit $LASTEXITCODE` で終わる呼び出し元（CI の `shell: powershell`）が失敗として扱うため

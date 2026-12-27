@@ -133,34 +133,6 @@ Import-Module -Name '$script:manifestPath' -Force
 
     Context "ファイルの配置" {
 
-        It "リポジトリのすべてのスクリプト（.ps1 / .psm1）が、#Requires -Version 5.1 と空行で始まる" {
-            # 動作を確認しているのは Windows PowerShell 5.1 だけ。どのファイルから読み込まれても、
-            # 5.1 より古いバージョンでは、構文の違いで失敗する前に、バージョンの不足として停止させる。
-            # 先頭に配置するのは、ファイルを開いてすぐ確認できるようにするため。
-            # 空行を挟むのは、直後にヘルプを書くスクリプトで、Get-Help がヘルプを認識するため。
-            $gitDir = (Join-Path -Path $script:repoRoot -ChildPath '.git') + [System.IO.Path]::DirectorySeparatorChar
-            # .venv は uv が lefthook のために作る仮想環境で、規約の対象外。
-            $venvDir = (Join-Path -Path $script:repoRoot -ChildPath '.venv') + [System.IO.Path]::DirectorySeparatorChar
-            $scripts = @(Get-ChildItem -LiteralPath $script:repoRoot -File -Recurse -Force |
-                    Where-Object -FilterScript { @('.ps1', '.psm1') -icontains $_.Extension -and -not $_.FullName.StartsWith($gitDir, [System.StringComparison]::OrdinalIgnoreCase) -and -not $_.FullName.StartsWith($venvDir, [System.StringComparison]::OrdinalIgnoreCase) })
-            $violations = foreach ($file in $scripts) {
-                $relativePath = $file.FullName.Substring($script:repoRoot.Length + 1)
-                # ReadAllText は先頭の BOM を除去して返す。
-                $lines = [System.IO.File]::ReadAllText($file.FullName, [System.Text.Encoding]::UTF8) -csplit "`n"
-                if ($lines.Count -lt 2 -or $lines[0] -cne '#Requires -Version 5.1' -or $lines[1] -cne '') {
-                    "$relativePath（先頭の 2 行が「#Requires -Version 5.1」と空行ではない）"
-                    continue
-                }
-                $requirements = (Get-FileAst -Path $file.FullName).ScriptRequirements
-                if ($null -eq $requirements -or $requirements.RequiredPSVersion -cne [version]'5.1') {
-                    "$relativePath（PowerShell が #Requires として読んでいない）"
-                }
-            }
-
-            $scripts.Count | Should -BeGreaterThan 30
-            (@($violations) -join ', ') | Should -BeNullOrEmpty
-        }
-
         It "Public と Private は 1 ファイル 1 関数で、ファイル名は関数名と同じ" {
             # 関数からファイルを名前だけで辿れる状態を保つ。
             # 関数の中で定義した関数も対象にする。最上位だけを対象にすると、関数の中に補助関数を配置する形を検出できない。

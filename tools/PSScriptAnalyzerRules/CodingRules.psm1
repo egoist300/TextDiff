@@ -460,10 +460,37 @@ function Measure-AvoidStartProcess {
     }
 }
 
+function Measure-ScriptVersionHeader {
+    <#
+    .SYNOPSIS
+        スクリプト（.ps1 と .psm1）が、#Requires -Version 5.1 と空行で始まるかを調べる。
+    .DESCRIPTION
+        ファイルのパスが分からないとき（-ScriptDefinition で渡されたとき）は検査しません。
+    .PARAMETER ScriptBlockAst
+        検査するスクリプト。PSScriptAnalyzer が渡します。
+    .OUTPUTS
+        [Microsoft.Windows.PowerShell.ScriptAnalyzer.Generic.DiagnosticRecord[]]
+    #>
+    [CmdletBinding()]
+    [OutputType([Microsoft.Windows.PowerShell.ScriptAnalyzer.Generic.DiagnosticRecord[]])]
+    param([Parameter(Mandatory)] [System.Management.Automation.Language.ScriptBlockAst]$ScriptBlockAst)
+
+    if (-not (Test-FileRoot -ScriptBlockAst $ScriptBlockAst)) { return }
+    # .psd1 もルールに渡されるが、データファイルなので #Requires を書かない。Windows のパスは大小文字を区別しない。
+    if ($ScriptBlockAst.Extent.File -inotmatch '\.psm?1$') { return }
+
+    # ScriptRequirements では、#Requires の位置と、次の行が空行かどうかが分からないため、本文を調べる。
+    # 空行が要るのは、直後にヘルプを書くスクリプトで、Get-Help がヘルプを認識するため。
+    $text = $ScriptBlockAst.Extent.StartScriptPosition.GetFullScript()
+    if ($text -cnotmatch '\A#Requires -Version 5\.1\r?\n\r?\n') {
+        New-Finding -RuleName 'ScriptVersionHeader' -Extent $ScriptBlockAst.Extent -Message '.ps1 と .psm1 は、1 行目を #Requires -Version 5.1、2 行目を空行にする'
+    }
+}
+
 function Measure-StandaloneScriptHeader {
     <#
     .SYNOPSIS
-        単独で実行するスクリプトが、#Requires -Version 5.1 と、すべての引数を書いたヘルプを持つかを調べる。
+        単独で実行するスクリプトが、すべての引数を書いたヘルプを持つかを調べる。
     .DESCRIPTION
         ファイル直下に param() を持つものを、単独で実行するスクリプトとみなします。
         tests\ の下は対象外です（dot-source される補助で、単独では実行しない）。
@@ -483,10 +510,6 @@ function Measure-StandaloneScriptHeader {
     $filePath = $ScriptBlockAst.Extent.File
     if ($filePath -and $filePath -imatch '[\\/]tests[\\/]') { return }
 
-    $required = $ScriptBlockAst.ScriptRequirements
-    if ($null -eq $required -or $required.RequiredPSVersion -cne [version]'5.1') {
-        New-Finding -RuleName 'StandaloneScriptHeader' -Extent $ScriptBlockAst.ParamBlock.Extent -Message '単独で実行するスクリプトは #Requires -Version 5.1 で始める'
-    }
     $help = $ScriptBlockAst.GetHelpContent()
     if ($null -eq $help) {
         New-Finding -RuleName 'StandaloneScriptHeader' -Extent $ScriptBlockAst.ParamBlock.Extent -Message 'ヘルプが認識されない。#Requires とヘルプの間に空行を入れる'
