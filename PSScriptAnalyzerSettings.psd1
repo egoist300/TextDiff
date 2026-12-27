@@ -1,6 +1,6 @@
 ﻿@{
-    # Information の PSUseOutputTypeCorrectly は、`return , $table` の実行時の型（Object[]）が
-    # [OutputType(...)] と異なるという指摘で、宣言を正しく保ったままでは解消できないため報告しない。
+    # Information の PSUseOutputTypeCorrectly は、`return @(...)` の実行時の型（Object[]）が
+    # [OutputType([string[]])] と異なるという指摘で、宣言を正しく保ったままでは解消できないため報告しない。
     # ParseError は Error とは別のレベルで、省くと構文エラーのあるファイルが指摘 0 件で通る。
     Severity = @('ParseError', 'Error', 'Warning')
 
@@ -13,7 +13,7 @@
         PSUseSingularNouns = @{
             Enable = $true
         }
-        # PowerShell 7 では動作するが、Windows PowerShell 5.1 では動作しない構文（&& や ?? など）を検出する。
+        # Windows PowerShell 5.1 で動作しない構文を検出する。なお 5.1 で解析すると、&& や ?? は ParseError として報告される。
         PSUseCompatibleSyntax = @{
             Enable         = $true
             TargetVersions = @('5.1')
@@ -34,6 +34,7 @@
             Kind            = 'space'
             IndentationSize = 4
         }
+        # ハッシュテーブルの = を桁揃えしている箇所を指摘しないため、CheckOperator を無効にする。
         PSUseConsistentWhitespace = @{
             Enable         = $true
             CheckOpenBrace = $true
