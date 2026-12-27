@@ -139,8 +139,10 @@ Import-Module -Name '$script:manifestPath' -Force
             # 先頭に配置するのは、ファイルを開いてすぐ確認できるようにするため。
             # 空行を挟むのは、直後にヘルプを書くスクリプトで、Get-Help がヘルプを認識するため。
             $gitDir = (Join-Path -Path $script:repoRoot -ChildPath '.git') + [System.IO.Path]::DirectorySeparatorChar
+            # .venv は uv が lefthook のために作る仮想環境で、規約の対象外。
+            $venvDir = (Join-Path -Path $script:repoRoot -ChildPath '.venv') + [System.IO.Path]::DirectorySeparatorChar
             $scripts = @(Get-ChildItem -LiteralPath $script:repoRoot -File -Recurse -Force |
-                    Where-Object -FilterScript { @('.ps1', '.psm1') -icontains $_.Extension -and -not $_.FullName.StartsWith($gitDir, [System.StringComparison]::OrdinalIgnoreCase) })
+                    Where-Object -FilterScript { @('.ps1', '.psm1') -icontains $_.Extension -and -not $_.FullName.StartsWith($gitDir, [System.StringComparison]::OrdinalIgnoreCase) -and -not $_.FullName.StartsWith($venvDir, [System.StringComparison]::OrdinalIgnoreCase) })
             $violations = foreach ($file in $scripts) {
                 $relativePath = $file.FullName.Substring($script:repoRoot.Length + 1)
                 # ReadAllText は先頭の BOM を除去して返す。
@@ -184,7 +186,9 @@ Import-Module -Name '$script:manifestPath' -Force
 
         It "すべてのテストファイルに、対応する関数か全体の検査がある" {
             # 関数を削除したのにテストだけ残ると、何を確認しているのか分からないテストになるため。
-            $sourceNames = @(Get-SourceFile | ForEach-Object -MemberName BaseName)
+            # tools の開発用スクリプトも、同じ名前のテストで守る
+            $sourceNames = @(Get-SourceFile | ForEach-Object -MemberName BaseName) +
+            @(Get-ChildItem -LiteralPath (Join-Path -Path $script:repoRoot -ChildPath 'tools') -Filter *.ps1 -File | ForEach-Object -MemberName BaseName)
             $wholeRepo = @('TextDiff.Module', 'FileEncoding', 'CommentBasedHelp', 'CodingRules', 'ShouldOperators')
             $orphans = @(Get-ChildItem -LiteralPath $script:testsRoot -Filter *.Tests.ps1 -File |
                     ForEach-Object -Process { $_.Name -creplace '\.Tests\.ps1$', '' } |

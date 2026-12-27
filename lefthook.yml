@@ -1,0 +1,17 @@
+# Git の hook の定義。hook は短い時間で終わる検査だけにし、すべての検査は CI で実行する。
+# hook の導入: uv run --frozen lefthook install
+# PowerShell には型の検査器がないため、pre-push の hook は置かない。
+
+# マシンに lefthook を導入しなくても、uv.lock のバージョンで実行する
+lefthook: uv run --frozen lefthook
+# lefthook を起動できないときに、検査なしでコミットを通さない
+assert_lefthook_installed: true
+
+pre-commit:
+  jobs:
+    - name: powershell lint (staged)
+      glob: '*.{ps1,psm1,psd1}'
+      run: powershell -NoProfile -ExecutionPolicy Bypass -File tools/Invoke-Lint.ps1 {staged_files}
+
+    - name: whitespace (staged)
+      run: git diff --cached --check

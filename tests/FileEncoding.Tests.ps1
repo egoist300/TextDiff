@@ -22,7 +22,7 @@ BeforeAll {
     # .NET は '.gitignore' のような名前を拡張子として解釈するため、この書き方で対象に含められる。
     $script:textExtensions = $script:bomExtensions + $script:noBomExtensions + @('.gitignore', '.gitattributes', '.editorconfig')
 
-    # .git の中はリポジトリの管理情報で、規約の対象外。
+    # .git の中はリポジトリの管理情報、.venv の中は uv が lefthook のために作る仮想環境で、どちらも規約の対象外。
     function Get-TargetFile {
         <#
         .SYNOPSIS
@@ -32,9 +32,11 @@ BeforeAll {
         #>
         param([string[]]$Extension)
         $gitDir = (Join-Path -Path $script:repoRoot -ChildPath '.git') + [System.IO.Path]::DirectorySeparatorChar
+        $venvDir = (Join-Path -Path $script:repoRoot -ChildPath '.venv') + [System.IO.Path]::DirectorySeparatorChar
         Get-ChildItem -LiteralPath $script:repoRoot -File -Recurse -Force |
             Where-Object -FilterScript { $Extension -ccontains $_.Extension.ToLowerInvariant() } |
-            Where-Object -FilterScript { -not $_.FullName.StartsWith($gitDir, [System.StringComparison]::OrdinalIgnoreCase) }
+            Where-Object -FilterScript { -not $_.FullName.StartsWith($gitDir, [System.StringComparison]::OrdinalIgnoreCase) } |
+            Where-Object -FilterScript { -not $_.FullName.StartsWith($venvDir, [System.StringComparison]::OrdinalIgnoreCase) }
     }
 
     function Test-Utf8Bom {
