@@ -29,6 +29,8 @@ BeforeAll {
             ファイルを構文解析し、構文木を返す。
         .PARAMETER Path
             解析する .ps1 のパス。
+        .OUTPUTS
+            [System.Management.Automation.Language.ScriptBlockAst] ファイル全体の構文木。
         #>
         param([string]$Path)
         return [System.Management.Automation.Language.Parser]::ParseFile($Path, [ref]$null, [ref]$null)

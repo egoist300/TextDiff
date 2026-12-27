@@ -45,6 +45,8 @@ BeforeAll {
             ファイルの先頭 3 バイトが UTF-8 の BOM（EF BB BF）かを返す。
         .PARAMETER Path
             対象のファイルのパス。
+        .OUTPUTS
+            [bool] BOM があれば $true。
         #>
         param([string]$Path)
         $bytes = [System.IO.File]::ReadAllBytes($Path)
@@ -58,6 +60,8 @@ BeforeAll {
             リポジトリの直下からの相対パスを返す。
         .PARAMETER Path
             リポジトリの中のファイルの完全パス。
+        .OUTPUTS
+            [string] 相対パス。
         #>
         param([string]$Path)
         return $Path.Substring($script:repoRoot.Length).TrimStart([System.IO.Path]::DirectorySeparatorChar)

@@ -16,6 +16,8 @@ BeforeAll {
                 断片の配列を、変更箇所の断片を [] で囲んだ文字列に変換して返す。
             .PARAMETER Segments
                 Get-InlineDiff が返した片側の断片。
+            .OUTPUTS
+                [string] 変更箇所を [] で囲んだ文字列。
             #>
             param([array]$Segments)
             return (($Segments | ForEach-Object -Process {
@@ -29,6 +31,8 @@ BeforeAll {
                 断片の配列を連結した文字列を返す。
             .PARAMETER Segments
                 Get-InlineDiff が返した片側の断片。
+            .OUTPUTS
+                [string] 連結した文字列。
             #>
             param([array]$Segments)
             return (($Segments | ForEach-Object -Process { $_.Text }) -join '')
