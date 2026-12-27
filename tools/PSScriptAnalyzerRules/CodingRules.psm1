@@ -656,7 +656,7 @@ function Measure-PSObjectPropertyIndexer {
         PSObject.Properties['名前'] で JSON のキーを読んでいないかを調べる。
     .DESCRIPTION
         PSObject.Properties の添字は大小文字を区別しないため、"Hosts" が hosts として読まれます。
-        PSObject.Properties を列挙し、名前を -ceq で比べて探してください。
+        モジュールの中では Find-JsonProperty を、外では名前を -ceq で比べて探します。
     .PARAMETER ScriptBlockAst
         検査するスクリプト。PSScriptAnalyzer が渡します。
     .OUTPUTS
@@ -670,7 +670,7 @@ function Measure-PSObjectPropertyIndexer {
     foreach ($node in (Find-Node -Ast $ScriptBlockAst -Type ([System.Management.Automation.Language.IndexExpressionAst]))) {
         if ($node.Target -is [System.Management.Automation.Language.MemberExpressionAst] -and
             $node.Target.Member.Extent.Text -ieq 'Properties' -and $node.Target.Expression.Extent.Text -imatch '\.PSObject$') {
-            New-Finding -RuleName 'PSObjectPropertyIndexer' -Extent $node.Extent -Message 'PSObject.Properties[''名前''] は大小文字を区別しない。PSObject.Properties を列挙し、名前を -ceq で比べる'
+            New-Finding -RuleName 'PSObjectPropertyIndexer' -Extent $node.Extent -Message 'PSObject.Properties[''名前''] は大小文字を区別しない。Find-JsonProperty を使う'
         }
     }
 }
