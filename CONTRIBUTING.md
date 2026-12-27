@@ -12,13 +12,19 @@ Windows PowerShell 5.1 だけを対象とします。開発機と CI では、�
 | PSScriptAnalyzer | 1.25.0 | 静的解析。カスタムルールのテスト（`tests/CodingRules.Tests.ps1`）でも使用する |
 | Microsoft.PowerShell.PSResourceGet | 1.2.0 | 公開（CI だけで使用する） |
 
-バージョンを変更するときは、`.github/workflows/` の各ワークフローのバージョンも合わせて変更します。
+バージョンを変更するときは、`.github/workflows/` の各ワークフローと `tools/Invoke-Lint.ps1` のバージョンも合わせて変更します。
 
 開発機には、Pester と PSScriptAnalyzer をインストールします。Pester に `-SkipPublisherCheck` が必要なのは、Windows に同梱されている Pester 3.4.0 と署名者が異なるためです。
 
 ```powershell
 Install-Module -Name Pester -RequiredVersion 5.9.0 -Scope CurrentUser -Force -SkipPublisherCheck
 Install-Module -Name PSScriptAnalyzer -RequiredVersion 1.25.0 -Scope CurrentUser -Force
+```
+
+コミットの前に、ステージしたファイルの静的解析と `git diff --cached --check` を Git の hook で実行します。hook は lefthook で実行し、lefthook の版は `uv.lock` で固定しています。[uv](https://docs.astral.sh/uv/) をインストールし、リポジトリの直下で hook を導入します。
+
+```powershell
+uv run --frozen lefthook install
 ```
 
 ## テストと静的解析
@@ -28,11 +34,11 @@ Install-Module -Name PSScriptAnalyzer -RequiredVersion 1.25.0 -Scope CurrentUser
 ```powershell
 Import-Module -Name Pester -RequiredVersion 5.9.0
 Invoke-Pester -Path .\tests
-Import-Module -Name PSScriptAnalyzer -RequiredVersion 1.25.0
-Invoke-ScriptAnalyzer -Path . -Recurse -Settings .\PSScriptAnalyzerSettings.psd1   # 指摘が 0 件なら合格
+.\tools\Invoke-Lint.ps1   # 何も表示せず、終了コード 0 で終われば合格
 ```
 
 `Import-Module` でバージョンを指定するのは、指定しないと、インストール済みの最も新しいバージョンが読み込まれるためです。
+`tools/Invoke-Lint.ps1` は、Git が無視しないすべての `.ps1` / `.psm1` / `.psd1` を検査します。
 静的解析の設定ファイルはカスタムルールを相対パスで指定しているため、リポジトリの直下以外で実行すると、カスタムルールを読み込めません。
 
 ## Issue と Pull Request

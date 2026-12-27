@@ -21,11 +21,12 @@ BeforeAll {
     function Get-RepositoryScriptFile {
         <#
         .SYNOPSIS
-            リポジトリの中の .ps1 と .psm1 をすべて返す（.git の中を除く）。
+            リポジトリの中の .ps1 と .psm1 をすべて返す（.git と、uv が lefthook のために作る .venv の中を除く）。
         #>
         $gitDir = (Join-Path -Path $script:repoRoot -ChildPath '.git') + [System.IO.Path]::DirectorySeparatorChar
+        $venvDir = (Join-Path -Path $script:repoRoot -ChildPath '.venv') + [System.IO.Path]::DirectorySeparatorChar
         Get-ChildItem -LiteralPath $script:repoRoot -File -Recurse -Force -ErrorAction Stop |
-            Where-Object -FilterScript { @('.ps1', '.psm1') -icontains $_.Extension -and -not $_.FullName.StartsWith($gitDir, [System.StringComparison]::OrdinalIgnoreCase) }
+            Where-Object -FilterScript { @('.ps1', '.psm1') -icontains $_.Extension -and -not $_.FullName.StartsWith($gitDir, [System.StringComparison]::OrdinalIgnoreCase) -and -not $_.FullName.StartsWith($venvDir, [System.StringComparison]::OrdinalIgnoreCase) }
     }
 
     function Get-FileAst {

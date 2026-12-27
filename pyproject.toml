@@ -1,0 +1,11 @@
+# Git の hook を実行する lefthook の版を uv.lock で固定する。PowerShell のコードは含まない
+[project]
+name = "textdiff"
+version = "0"
+requires-python = ">=3.12"
+
+[dependency-groups]
+dev = ["lefthook"]
+
+[tool.uv]
+package = false
