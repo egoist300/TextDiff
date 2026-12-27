@@ -204,6 +204,16 @@ Describe "カスタムルール" {
         ) | Should -BeExactly @(1, 3)
     }
 
+    It "FileEncodingParameter: -Encoding の無い Get-Content などを見つける" {
+        Get-FindingLine -Rule FileEncodingParameter -Line @(
+            '$text = Get-Content -LiteralPath $path -Raw'
+            '$text = Get-Content -LiteralPath $path -Raw -Encoding UTF8'
+            '$text | out-file -FilePath $path'
+            'Set-Content @contentArgs'
+            'Import-Csv -LiteralPath $path'
+        ) | Should -BeExactly @(1, 3, 5)
+    }
+
     It "StringComparisonMethod: 比較の規則を明示していない文字列のメソッドを見つける" {
         Get-FindingLine -Rule StringComparisonMethod -Line @(
             '$text.StartsWith(''x'')'

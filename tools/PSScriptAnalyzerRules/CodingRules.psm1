@@ -633,6 +633,35 @@ function Measure-CommandWithoutCaseSensitive {
     }
 }
 
+function Measure-FileEncodingParameter {
+    <#
+    .SYNOPSIS
+        -Encoding の無い Get-Content / Set-Content / Add-Content / Out-File / Import-Csv / Export-Csv を調べる。
+    .DESCRIPTION
+        スプラッティングを使う呼び出しは、-Encoding を渡しているかを構文から判定できないため、対象外です。
+    .PARAMETER ScriptBlockAst
+        検査するスクリプト。PSScriptAnalyzer が渡します。
+    .OUTPUTS
+        [Microsoft.Windows.PowerShell.ScriptAnalyzer.Generic.DiagnosticRecord[]]
+    #>
+    [CmdletBinding()]
+    [OutputType([Microsoft.Windows.PowerShell.ScriptAnalyzer.Generic.DiagnosticRecord[]])]
+    param([Parameter(Mandatory)] [System.Management.Automation.Language.ScriptBlockAst]$ScriptBlockAst)
+
+    if (-not (Test-FileRoot -ScriptBlockAst $ScriptBlockAst)) { return }
+    $encodingCommands = @('Get-Content', 'Set-Content', 'Add-Content', 'Out-File', 'Import-Csv', 'Export-Csv')
+    foreach ($node in (Find-Node -Ast $ScriptBlockAst -Type ([System.Management.Automation.Language.CommandAst]))) {
+        $commandName = $node.GetCommandName()
+        if ($null -eq $commandName -or $encodingCommands -inotcontains $commandName) { continue }
+        $isSpecified = @($node.CommandElements | Where-Object -FilterScript {
+                ($_ -is [System.Management.Automation.Language.CommandParameterAst] -and $_.ParameterName -ieq 'Encoding') -or
+                ($_ -is [System.Management.Automation.Language.VariableExpressionAst] -and $_.Splatted) }).Count -gt 0
+        if (-not $isSpecified) {
+            New-Finding -RuleName 'FileEncodingParameter' -Extent $node.Extent -Message "$commandName には -Encoding を付ける"
+        }
+    }
+}
+
 function Measure-StringComparisonMethod {
     <#
     .SYNOPSIS
