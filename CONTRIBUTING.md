@@ -21,7 +21,7 @@ Install-Module -Name Pester -RequiredVersion 5.9.0 -Scope CurrentUser -Force -Sk
 Install-Module -Name PSScriptAnalyzer -RequiredVersion 1.25.0 -Scope CurrentUser -Force
 ```
 
-コミットの前に、ステージしたファイルの静的解析と `git diff --cached --check` を Git の hook で実行します。hook は lefthook で実行し、lefthook の版は `uv.lock` で固定しています。[uv](https://docs.astral.sh/uv/) をインストールし、リポジトリの直下で hook を導入します。
+コミットの前に、ステージしたファイルの静的解析と `git diff --cached --check` を Git の hook で実行します。hook は lefthook で実行し、lefthook のバージョンは `uv.lock` で固定しています。[uv](https://docs.astral.sh/uv/) をインストールし、リポジトリの直下で hook を導入します。
 
 ```powershell
 uv run --frozen lefthook install
