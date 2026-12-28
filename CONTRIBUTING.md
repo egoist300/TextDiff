@@ -102,6 +102,14 @@ lint では検査できない規約（ファイルどうしの対応や文字コ
 | 値を `return` する関数には、`.OUTPUTS` に戻り値を書く | 実装を読まなくても、戻り値の型と形が分かるようにする |
 | 公開する関数には、`.EXAMPLE` を 1 つ以上書く | インストールした人が最初に読むのは、`Get-Help` の使用例である |
 
+#### `tests/Workflow.Tests.ps1`
+
+| 規約 | 理由 |
+| :--- | :--- |
+| ワークフローの `run:` に、ASCII 以外の文字を書かない | Windows PowerShell 5.1 が文字コードを誤って読み、文字化けや構文エラーになる |
+| ワークフローの `run:` を持つステップは、`shell: powershell` を指定する | 省略すると PowerShell 7 で動き、5.1 での動作を確認できない |
+| モジュールのバージョンは、ワークフロー、`tools/Invoke-Lint.ps1`、`tests/CodingRules.Tests.ps1` で、「開発環境」の表と一致させる | 手元と CI でバージョンが異なると、片方だけで失敗する |
+
 ### lintの既定ルール
 
 - PSScriptAnalyzer の既定のルールのうち、重大度が `Error` と `Warning` のルールで検査します。各ルールの内容は、[PSScriptAnalyzer のルールの一覧](https://learn.microsoft.com/ja-jp/powershell/utility-modules/psscriptanalyzer/rules/readme)を参照してください。

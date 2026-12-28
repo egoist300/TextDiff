@@ -163,7 +163,7 @@ Import-Module -Name '$script:manifestPath' -Force
             # tools の開発用スクリプトも、同じ名前のテストで守る
             $sourceNames = @(Get-SourceFile | ForEach-Object -MemberName BaseName) +
             @(Get-ChildItem -LiteralPath (Join-Path -Path $script:repoRoot -ChildPath 'tools') -Filter *.ps1 -File | ForEach-Object -MemberName BaseName)
-            $wholeRepo = @('TextDiff.Module', 'FileEncoding', 'CommentBasedHelp', 'CodingRules', 'ShouldOperators')
+            $wholeRepo = @('TextDiff.Module', 'FileEncoding', 'CommentBasedHelp', 'CodingRules', 'ShouldOperators', 'Workflow')
             $orphans = @(Get-ChildItem -LiteralPath $script:testsRoot -Filter *.Tests.ps1 -File |
                     ForEach-Object -Process { $_.Name -creplace '\.Tests\.ps1$', '' } |
                     Where-Object -FilterScript { $sourceNames -cnotcontains $_ -and $wholeRepo -cnotcontains $_ })
