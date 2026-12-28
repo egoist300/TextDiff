@@ -129,6 +129,7 @@ lint では検査できない規約（ファイルどうしの対応や文字コ
 | `SwitchWithoutCaseSensitive` | `switch` には `-CaseSensitive` を付ける | 同上 |
 | `ValidateSetIgnoreCase` | `ValidateSet` には `IgnoreCase = $false` を付ける | 同上 |
 | `CommandWithoutCaseSensitive` | `Sort-Object` / `Group-Object` / `Select-String` / `Compare-Object` には `-CaseSensitive` を付ける | 同上 |
+| `FileEncodingParameter` | `Get-Content` / `Set-Content` / `Add-Content` / `Out-File` / `Import-Csv` / `Export-Csv` には `-Encoding` を付ける。スプラッティングを使う呼び出しは除く | 5.1 の既定の文字コードはコマンドごとに異なり、BOM のない UTF-8 は ANSI として読まれて文字化けする |
 | `StringComparisonMethod` | `StartsWith` / `EndsWith` / `IndexOf` / `LastIndexOf` には `StringComparison` を渡す。リストの検索は `[array]::IndexOf(@($list), $item)`、大文字と小文字の変換は `ToLowerInvariant()` / `ToUpperInvariant()` を使う | 文字列の `IndexOf` と `ToLower()` は、実行する環境のカルチャで結果が変わる。リストの `IndexOf` とは書き方から見分けられない |
 | `PSObjectPropertyIndexer` | JSON のキーを `PSObject.Properties['名前']` で読まない。`Find-JsonProperty` を使う | 添字は大文字と小文字を区別せず、`"Hosts"` が `hosts` として読まれる |
 | `IdentifierTableLiteral` | `@{}` / `[ordered]@{}` で作った表に、変数のキーで書き込まない（`.Add()` も同じ）。名前を引く表は `[hashtable]::new([System.StringComparer]::Ordinal)` で作る | `@{}` はキーの大文字と小文字を区別しない。スプラッティングに使う表は、キーが引数名なので除く |
