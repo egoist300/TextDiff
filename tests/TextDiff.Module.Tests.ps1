@@ -53,6 +53,13 @@ Describe "TextDiff モジュール" {
             { Test-ModuleManifest -Path $script:manifestPath -ErrorAction Stop } | Should -Not -Throw
         }
 
+        It "Windows PowerShell 5.1 専用と宣言している" {
+            $data = Import-PowerShellDataFile -Path $script:manifestPath
+
+            $data.PowerShellVersion | Should -BeExactly '5.1'
+            $data.CompatiblePSEditions | Should -BeExactly @('Desktop')
+        }
+
         It "公開するものはワイルドカードを使わず列挙する" {
             # * にすると、Private に関数を追加しただけで公開範囲が広がるため。
             $data = Import-PowerShellDataFile -Path $script:manifestPath

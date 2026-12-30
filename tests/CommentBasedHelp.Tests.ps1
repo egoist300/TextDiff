@@ -55,12 +55,10 @@ BeforeAll {
             関数の ParamBlockAst。引数を取らない関数では $null。
         .PARAMETER Label
             食い違いの説明の先頭に付ける、関数を示す文字列。
-        .PARAMETER RequireComplete
-            実在する引数がすべて記載されていることまで要求する。
         .OUTPUTS
             [string[]] 食い違いの説明。食い違いが無ければ空。
         #>
-        param($HelpContent, $ParamBlock, [string]$Label, [switch]$RequireComplete)
+        param($HelpContent, $ParamBlock, [string]$Label)
 
         $found = [System.Collections.Generic.List[string]]::new()
         $documented = @()
@@ -71,10 +69,8 @@ BeforeAll {
         foreach ($name in $documented) {
             if ($actual -inotcontains $name) { $found.Add("$Label : 実在しない '$name' を記載している") }
         }
-        if ($RequireComplete) {
-            foreach ($name in $actual) {
-                if ($documented -inotcontains $name) { $found.Add("$Label : '$name' が未記載") }
-            }
+        foreach ($name in $actual) {
+            if ($documented -inotcontains $name) { $found.Add("$Label : '$name' が未記載") }
         }
         return $found.ToArray()
     }
@@ -93,7 +89,7 @@ Describe "コメントベースヘルプと実装の対応" {
                 $label = "$($file.Name)/$($function.Name)"
                 $help = $function.GetHelpContent()
                 if ($null -eq $help -or [string]::IsNullOrWhiteSpace($help.Synopsis)) { "$label : ヘルプ（.SYNOPSIS）が無い" }
-                Get-HelpMismatch -HelpContent $help -ParamBlock $function.Body.ParamBlock -Label $label -RequireComplete
+                Get-HelpMismatch -HelpContent $help -ParamBlock $function.Body.ParamBlock -Label $label
             }
         }
 
