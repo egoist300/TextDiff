@@ -6,17 +6,16 @@ name: CI
 # Windows PowerShell 5.1 はそれを ANSI コードページとして読むため、文字化けし、構文エラーになることもある。
 #
 # モジュールのバージョンは、範囲で指定すると runner にインストール済みの別のバージョンが選ばれるため、
-# -RequiredVersion で 1 つのバージョンに固定する。
+# -RequiredVersion で 1 つのバージョンに固定する。バージョンは CONTRIBUTING.md の「開発環境」の表に合わせる。
 
+# main への push では実行しない。main は PR 経由でだけ変更し、PR の CI はその時点の main とのマージ結果を検査するため。
 on:
-  push:
-    branches: [main]
   pull_request:
-  workflow_dispatch:
 
 jobs:
   test:
     runs-on: windows-latest
+
     steps:
       - uses: actions/checkout@v7
 
@@ -24,17 +23,28 @@ jobs:
       - name: Check PowerShell version
         shell: powershell
         run: |
-          if ($PSVersionTable.PSVersion.Major -ne 5) { throw "Expected Windows PowerShell 5.1 but got $($PSVersionTable.PSVersion)" }
+          $PSVersionTable | Format-List | Out-String | Write-Host
+          if ($PSVersionTable.PSVersion.Major -ne 5) {
+              throw "Expected Windows PowerShell 5.1 but got $($PSVersionTable.PSVersion)"
+          }
 
-      # windows-latest に同梱されているバージョンなら、何もしない。バージョンが異なればインストールし、ログに記録される。
+      # 無条件に Install-Module すると時間がかかるため、runner に同じバージョンがあればインストールしない。
+      # 無いときはインストールし、そのことがログに記録される。
       # Windows 同梱の Pester 3.4.0 と署名者が異なるため、-SkipPublisherCheck が必要。
       - name: Ensure Pester
         shell: powershell
         run: |
           $want = [version]'5.9.0'
-          if (-not (Get-Module -ListAvailable -Name Pester | Where-Object -FilterScript { $_.Version -eq $want })) {
+          $found = Get-Module -ListAvailable Pester | Where-Object { $_.Version -eq $want }
+
+          if ($found) {
+              Write-Host "Pester $want already present"
+          }
+          else {
+              $have = (Get-Module -ListAvailable Pester | ForEach-Object { $_.Version }) -join ', '
+              Write-Host "Pester $want not found (available: $have) - installing"
               Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
-              Install-Module -Name Pester -Scope CurrentUser -Force -SkipPublisherCheck -RequiredVersion $want
+              Install-Module Pester -Scope CurrentUser -Force -SkipPublisherCheck -RequiredVersion $want
           }
 
       # tests/CodingRules.Tests.ps1 が、カスタムルールを実行して確認するため。
@@ -42,31 +52,57 @@ jobs:
         shell: powershell
         run: |
           $want = [version]'1.25.0'
-          if (-not (Get-Module -ListAvailable -Name PSScriptAnalyzer | Where-Object -FilterScript { $_.Version -eq $want })) {
+          $found = Get-Module -ListAvailable PSScriptAnalyzer | Where-Object { $_.Version -eq $want }
+
+          if ($found) {
+              Write-Host "PSScriptAnalyzer $want already present"
+          }
+          else {
+              $have = (Get-Module -ListAvailable PSScriptAnalyzer | ForEach-Object { $_.Version }) -join ', '
+              Write-Host "PSScriptAnalyzer $want not found (available: $have) - installing"
               Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
-              Install-Module -Name PSScriptAnalyzer -Scope CurrentUser -Force -RequiredVersion $want
+              Install-Module PSScriptAnalyzer -Scope CurrentUser -Force -RequiredVersion $want
           }
 
       - name: Pester
         shell: powershell
         run: |
           [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
-          Import-Module -Name Pester -RequiredVersion 5.9.0 -Force
+          Import-Module Pester -RequiredVersion 5.9.0 -Force
           $result = Invoke-Pester -Path .\tests -Output Detailed -PassThru
-          if ($result.FailedCount -gt 0) { throw "$($result.FailedCount) test(s) failed" }
+          if ($result.FailedCount -gt 0) {
+              throw "$($result.FailedCount) test(s) failed"
+          }
+          Write-Host "Passed: $($result.PassedCount)"
 
   lint:
     runs-on: windows-latest
+
     steps:
       - uses: actions/checkout@v7
+
+      - name: Check PowerShell version
+        shell: powershell
+        run: |
+          $PSVersionTable | Format-List | Out-String | Write-Host
+          if ($PSVersionTable.PSVersion.Major -ne 5) {
+              throw "Expected Windows PowerShell 5.1 but got $($PSVersionTable.PSVersion)"
+          }
 
       - name: Ensure PSScriptAnalyzer
         shell: powershell
         run: |
           $want = [version]'1.25.0'
-          if (-not (Get-Module -ListAvailable -Name PSScriptAnalyzer | Where-Object -FilterScript { $_.Version -eq $want })) {
+          $found = Get-Module -ListAvailable PSScriptAnalyzer | Where-Object { $_.Version -eq $want }
+
+          if ($found) {
+              Write-Host "PSScriptAnalyzer $want already present"
+          }
+          else {
+              $have = (Get-Module -ListAvailable PSScriptAnalyzer | ForEach-Object { $_.Version }) -join ', '
+              Write-Host "PSScriptAnalyzer $want not found (available: $have) - installing"
               Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
-              Install-Module -Name PSScriptAnalyzer -Scope CurrentUser -Force -RequiredVersion $want
+              Install-Module PSScriptAnalyzer -Scope CurrentUser -Force -RequiredVersion $want
           }
 
       # 設定ファイルの Severity に ParseError を含めているため、構文エラーのあるファイルもここで失敗する。
@@ -74,18 +110,20 @@ jobs:
         shell: powershell
         run: |
           [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
-          Import-Module -Name PSScriptAnalyzer -RequiredVersion 1.25.0 -Force
-          $findings = @(Invoke-ScriptAnalyzer -Path . -Recurse -Settings .\PSScriptAnalyzerSettings.psd1)
-          if ($findings.Count -gt 0) {
-              $findings | Format-Table -Property RuleName, Severity, ScriptName, Line, Message -AutoSize | Out-String -Width 200 | Write-Host
-              throw "$($findings.Count) finding(s) from PSScriptAnalyzer"
+          $findings = Invoke-ScriptAnalyzer -Path . -Recurse -Settings .\PSScriptAnalyzerSettings.psd1
+          if ($findings) {
+              $findings | Format-Table RuleName, Severity, ScriptName, Line, Message -AutoSize |
+                  Out-String -Width 200 | Write-Host
+              throw "$(@($findings).Count) finding(s) from PSScriptAnalyzer"
           }
+          Write-Host "No findings"
 
   # 公開と同じ手順で、runner の中のフォルダへ試験的に公開する。
   # PowerShell Gallery への公開時に、初めてマニフェストやパッケージの不備が判明するのを防ぐため。
   # 手順は publish.yml と同じにする。
   package:
     runs-on: windows-latest
+
     steps:
       - uses: actions/checkout@v7
 
