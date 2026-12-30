@@ -1,6 +1,6 @@
 # TextDiff
 
-[![CI](https://github.com/egoist300/TextDiff/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/egoist300/TextDiff/actions/workflows/ci.yml?query=branch%3Amain) [![PowerShell Gallery](https://img.shields.io/powershellgallery/v/TextDiff.svg)](https://www.powershellgallery.com/packages/TextDiff)
+[![PowerShell Gallery](https://img.shields.io/powershellgallery/v/TextDiff.svg)](https://www.powershellgallery.com/packages/TextDiff)
 
 変更前と変更後の 2 つの行の配列を比較して差分を算出し、コンソール表示用の行と、左右に並べて表示する HTML に変換する PowerShell モジュールです。
 
