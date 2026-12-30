@@ -75,6 +75,7 @@ lint では検査できない規約（ファイルどうしの対応や文字コ
 | `TextDiff/Public/` と `TextDiff/Private/` は、1 ファイルに 1 関数だけを定義し、ファイル名を関数名と一致させる。関数の中でも関数を定義しない | 関数名だけでファイルを見つけられるようにする |
 | 公開する関数は `TextDiff/Public/` に置き、`TextDiff.psd1` の `FunctionsToExport` と一致させる | 一致しないと、`Public/` にあるのに呼べない関数や、`Private/` にあるのに公開される関数ができる |
 | `TextDiff.psd1` で公開するものは、ワイルドカードを使わずに列挙する。コマンドレット、変数、エイリアスは公開しない | `*` にすると、`Private/` に関数を追加しただけで公開範囲が広がる |
+| `TextDiff.psd1` で、Windows PowerShell 5.1 専用（`PowerShellVersion = '5.1'`、`CompatiblePSEditions = @('Desktop')`）と宣言する | CI は 5.1 での動作だけを確認している |
 | `TextDiff.psd1` に `LicenseUri` と `ProjectUri` を書く | PowerShell Gallery が表示する |
 | `CHANGELOG.md` に、`ModuleVersion` と同じバージョンの見出しを書く | 公開したバージョンは上書きできないため、変更内容を公開前に書いておく |
 | 関数ごとに `tests/<関数名>.Tests.ps1` を作る | テストのない関数を残さない |
