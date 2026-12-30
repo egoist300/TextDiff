@@ -7,7 +7,7 @@ indent_style = space
 trim_trailing_whitespace = true
 insert_final_newline = true
 
-# BOM なしで保存すると、日本語ロケールの Windows PowerShell 5.1 ではコメントが文字化けし、スクリプト実行不可。
+# BOM なしで保存すると、日本語ロケールの Windows PowerShell 5.1 ではコメントが文字化けし、スクリプトが正しく動作しない。
 [*.{ps1,psd1,psm1}]
 charset = utf-8-bom
 indent_size = 4
